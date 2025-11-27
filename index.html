@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>尤总生日倒计时</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+            font-weight: bold;
+            background: #ffffff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Decorative circles */
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+        }
+
+        .circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: #e74c3c;
+            top: -100px;
+            right: -50px;
+        }
+
+        .circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: #f39c12;
+            bottom: -50px;
+            left: -50px;
+        }
+
+        .circle:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            background: #e74c3c;
+            top: 50%;
+            left: 10%;
+        }
+
+        .circle:nth-child(4) {
+            width: 100px;
+            height: 100px;
+            background: #f39c12;
+            top: 20%;
+            right: 15%;
+        }
+
+        .container {
+            text-align: center;
+            padding: 60px 50px;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 60px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 10;
+            max-width: 90vw;
+            border: 3px solid #e74c3c;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            color: #e74c3c;
+            margin-bottom: 40px;
+            letter-spacing: 5px;
+        }
+
+        .birthday-info {
+            margin-bottom: 50px;
+        }
+
+        .date-row {
+            font-size: 1.3rem;
+            color: #333333;
+            margin: 15px 0;
+            letter-spacing: 2px;
+        }
+
+        .date-row span {
+            color: #e74c3c;
+        }
+
+        .countdown-section {
+            margin-top: 40px;
+        }
+
+        .countdown-label {
+            font-size: 1.2rem;
+            color: #666666;
+            margin-bottom: 20px;
+        }
+
+        .days-container {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .days-number {
+            font-size: 8rem;
+            color: #e74c3c;
+            line-height: 1;
+            text-shadow: 3px 3px 0 #f39c12;
+        }
+
+        .days-unit {
+            font-size: 2.5rem;
+            color: #f39c12;
+        }
+
+        .decoration {
+            margin-top: 40px;
+            font-size: 2rem;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 40px 30px;
+            }
+            .title {
+                font-size: 1.8rem;
+            }
+            .date-row {
+                font-size: 1rem;
+            }
+            .days-number {
+                font-size: 5rem;
+            }
+            .days-unit {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Decorative circles -->
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+
+    <div class="container">
+        <h1 class="title">🎂 尤总生日倒计时 🎂</h1>
+
+        <div class="birthday-info">
+            <div class="date-row">
+                阴历：<span id="lunar-date"></span>
+            </div>
+            <div class="date-row">
+                阳历：<span id="solar-date"></span>
+            </div>
+        </div>
+
+        <div class="countdown-section">
+            <div class="countdown-label">距离尤总下一个生日还有</div>
+            <div class="days-container">
+                <span class="days-number" id="days-count">--</span>
+                <span class="days-unit">天</span>
+            </div>
+        </div>
+
+        <div class="decoration">🎉 🎊 🎁 🎈 🎉</div>
+    </div>
+
+    <script>
+        // Lunar calendar data for years 1900-2100
+        // Each entry contains: lunar month info (12 or 13 months), leap month
+        const lunarInfo = [
+            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+            0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+            0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+            0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+            0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+            0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+            0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
+            0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+            0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+            0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+            0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+            0x05aa0, 0x076a3, 0x096d0, 0x04afb, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+            0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+            0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
+            0x0a2e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
+            0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
+            0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
+            0x0d520
+        ];
+
+        // Get lunar month days
+        function getLunarMonthDays(year, month) {
+            if (month > 12 || month < 1) return -1;
+            const bit = 1 << (16 - month);
+            return (lunarInfo[year - 1900] & bit) ? 30 : 29;
+        }
+
+        // Get leap month for a lunar year
+        function getLeapMonth(year) {
+            return lunarInfo[year - 1900] & 0xf;
+        }
+
+        // Get leap month days
+        function getLeapMonthDays(year) {
+            if (getLeapMonth(year)) {
+                return (lunarInfo[year - 1900] & 0x10000) ? 30 : 29;
+            }
+            return 0;
+        }
+
+        // Get total days in a lunar year
+        function getLunarYearDays(year) {
+            let sum = 348;
+            for (let i = 0x8000; i > 0x8; i >>= 1) {
+                sum += (lunarInfo[year - 1900] & i) ? 1 : 0;
+            }
+            return sum + getLeapMonthDays(year);
+        }
+
+        // Convert lunar date to solar date
+        function lunarToSolar(lunarYear, lunarMonth, lunarDay) {
+            // Base date: 1900-01-31 is lunar 1900-01-01
+            let offset = 0;
+
+            for (let y = 1900; y < lunarYear; y++) {
+                offset += getLunarYearDays(y);
+            }
+
+            const leapMonth = getLeapMonth(lunarYear);
+            for (let m = 1; m < lunarMonth; m++) {
+                offset += getLunarMonthDays(lunarYear, m);
+                if (m === leapMonth) {
+                    offset += getLeapMonthDays(lunarYear);
+                }
+            }
+
+            offset += lunarDay - 1;
+
+            // 1900-01-31 as base
+            const baseDate = new Date(1900, 0, 31);
+            const resultDate = new Date(baseDate.getTime() + offset * 24 * 60 * 60 * 1000);
+
+            return resultDate;
+        }
+
+        // Chinese number conversion
+        function toChineseNum(num) {
+            const chineseNums = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+            if (num <= 10) return chineseNums[num];
+            if (num < 20) return '十' + (num % 10 === 0 ? '' : chineseNums[num % 10]);
+            if (num < 30) return '廿' + (num % 10 === 0 ? '' : chineseNums[num % 10]);
+            return '三十';
+        }
+
+        function toChineseMonth(month) {
+            const months = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊'];
+            return months[month];
+        }
+
+        // Main calculation
+        function calculateBirthday() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const currentYear = today.getFullYear();
+
+            // Birthday is lunar October 24th (十月廿四)
+            const lunarMonth = 10;
+            const lunarDay = 24;
+
+            // Try this year first
+            let solarDate = lunarToSolar(currentYear, lunarMonth, lunarDay);
+
+            // If already passed, use next year
+            if (solarDate < today) {
+                solarDate = lunarToSolar(currentYear + 1, lunarMonth, lunarDay);
+            }
+
+            const lunarYear = solarDate.getFullYear() === currentYear ? currentYear : currentYear + 1;
+
+            // Calculate days remaining
+            const timeDiff = solarDate.getTime() - today.getTime();
+            const daysRemaining = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+
+            // Format dates
+            const lunarDateStr = `${lunarYear}年十月廿四`;
+            const solarDateStr = `${solarDate.getFullYear()}年${solarDate.getMonth() + 1}月${solarDate.getDate()}日`;
+
+            // Update DOM
+            document.getElementById('lunar-date').textContent = lunarDateStr;
+            document.getElementById('solar-date').textContent = solarDateStr;
+            document.getElementById('days-count').textContent = daysRemaining;
+        }
+
+        // Initialize
+        calculateBirthday();
+
+        // Update at midnight
+        setInterval(() => {
+            const now = new Date();
+            if (now.getHours() === 0 && now.getMinutes() === 0) {
+                calculateBirthday();
+            }
+        }, 60000);
+    </script>
+</body>
+</html>
+
